@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Quali-Trainer" />
   <meta name="theme-color" content="#0066b2" />
-  <link rel="icon" type="image/png" href="quali.png" />
-  <link rel="apple-touch-icon" href="quali.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./quali.png" />
+  <link rel="apple-touch-icon" href="./quali.png" />
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Quali-Trainer%20Bayern%22%2C%22short_name%22%3A%22Quali-Trainer%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f1f5f9%22%2C%22theme_color%22%3A%22%230066b2%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22quali.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D" />
   <title>Quali-Trainer Bayern</title>
   <style>
     :root {
@@ -63,7 +65,7 @@
 <body>
   <div class="app-container">
     <header>
-      <img src="quali.png" alt="Quali-Trainer Icon" class="header-icon" onerror="this.style.display='none'" />
+      <img src="./quali.png" alt="Quali-Trainer Icon" class="header-icon" onerror="this.style.display='none'" />
       <div class="header-text">
         <h1>Quali-Trainer Bayern</h1>
         <p id="poolInfo">Zufalls-Runde (16 Fragen)</p>
