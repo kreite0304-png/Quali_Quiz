@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Quali-Trainer" />
+  <meta name="theme-color" content="#0066b2" />
+  <link rel="icon" type="image/png" href="quali.png" />
+  <link rel="apple-touch-icon" href="quali.png" />
+  <title>Quali-Trainer Bayern</title>
+  <style>
+    :root {
+      --primary: #0066b2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --correct-bg: #dcfce7;
+      --correct-border: #16a34a;
+      --correct-text: #14532d;
+      --wrong-bg: #fee2e2;
+      --wrong-border: #dc2626;
+      --wrong-text: #7f1d1d;
+    }
+    html { scroll-behavior: smooth; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    .app-container { width: 100%; max-width: 540px; padding: 16px; display: flex; flex-direction: column; }
+    header { background: linear-gradient(135deg, #0066b2, #0088cc); color: white; padding: 16px 20px; border-radius: 18px; margin-bottom: 14px; display: flex; align-items: center; gap: 14px; }
+    .header-icon { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: white; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+    .header-text h1 { margin: 0 0 4px 0; font-size: 1.35rem; }
+    .header-text p { margin: 0; font-size: 0.88rem; opacity: 0.92; }
+    .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-btn { background: white; border: 1.5px solid #cbd5e1; padding: 8px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .filter-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .status-bar { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+    .card { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); flex: 1; display: flex; flex-direction: column; }
+    .topic-badge { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; margin-bottom: 12px; align-self: flex-start; }
+    .question-text { font-size: 1.1rem; font-weight: 700; line-height: 1.45; margin: 0 0 18px 0; }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .option-btn { width: 100%; text-align: left; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; font-size: 0.96rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .option-btn.correct { background: var(--correct-bg); border-color: var(--correct-border); color: var(--correct-text); font-weight: 700; }
+    .option-btn.wrong { background: var(--wrong-bg); border-color: var(--wrong-border); color: var(--wrong-text); font-weight: 600; }
+    .feedback-box { margin-top: 16px; padding: 14px; border-radius: 12px; font-size: 0.92rem; line-height: 1.45; display: none; }
+    .feedback-box.show { display: block; }
+    .feedback-box.is-correct { background: #f0fdf4; border-left: 4px solid var(--correct-border); color: #166534; }
+    .feedback-box.is-wrong { background: #fef2f2; border-left: 4px solid var(--wrong-border); color: #991b1b; }
+    .next-btn, .restart-btn { margin-top: 20px; width: 100%; background: var(--primary); color: white; border: none; border-radius: 14px; padding: 15px; font-size: 1rem; font-weight: 700; cursor: pointer; display: none; }
+    .next-btn.show, .restart-btn.show { display: block; }
+    .result-screen { text-align: center; padding: 10px 0; }
+    .score-circle { width: 132px; height: 132px; border-radius: 50%; background: #e0f2fe; color: var(--primary); display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 10px auto 16px auto; font-weight: 800; font-size: 1.65rem; }
+    .score-circle span { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    .grade-box { display: inline-block; padding: 10px 20px; border-radius: 14px; font-size: 1.25rem; font-weight: 800; margin-bottom: 14px; }
+    .grade-good { background: #dcfce7; color: #14532d; border: 2px solid #16a34a; }
+    .grade-mid { background: #fef9c3; color: #713f12; border: 2px solid #ca8a04; }
+    .grade-bad { background: #fee2e2; color: #7f1d1d; border: 2px solid #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <img src="quali.png" alt="Quali-Trainer Icon" class="header-icon" onerror="this.style.display='none'" />
+      <div class="header-text">
+        <h1>Quali-Trainer Bayern</h1>
+        <p id="poolInfo">Zufalls-Runde (16 Fragen)</p>
+      </div>
+    </header>
+    <div class="filters" id="filterBar">
+      <button class="filter-btn active" data-subject="Alle">Alle Fächer</button>
+      <button class="filter-btn" data-subject="Mathematik">Mathematik</button>
+      <button class="filter-btn" data-subject="Deutsch">Deutsch</button>
+      <button class="filter-btn" data-subject="Englisch">Englisch</button>
+      <button class="filter-btn" data-subject="GPG">GPG</button>
+      <button class="filter-btn" data-subject="NT">NT</button>
+    </div>
+    <div class="status-bar">
+      <span id="questionCounter">Frage 1 / 16</span>
+      <span id="scoreDisplay">Punkte: 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="card" id="quizCard"></div>
+  </div>
+
+  <script>
+    const QUESTIONS_PER_ROUND = 16;
+
+    const allQuestions = [
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Gleichungen)",
+    "question": "Löse nach x auf: 4x - 7 = 2x + 9",
+    "options": [
+      "x = 1",
+      "x = 4",
+      "x = 8",
+      "x = 16"
+    ],
+    "correct": 2,
+    "explanation": "Auf beiden Seiten 2x abziehen (2x - 7 = 9), dann +7 rechnen (2x = 16) und durch 2 teilen -> x = 8."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Prozent)",
+    "question": "Ein E-Bike wird um 15 % reduziert und kostet jetzt 1.700 €. Wie hoch war der ursprüngliche Preis?",
+    "options": [
+      "1.955 €",
+      "2.000 €",
+      "1.850 €",
+      "2.100 €"
+    ],
+    "correct": 1,
+    "explanation": "1.700 € entsprechen 85 %. 1 % = 1.700 : 85 = 20 €. 100 % = 20 € * 100 = 2.000 €."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Potenzen)",
+    "question": "Welchen Wert hat der Term: 3^2 + 2^3 - 5^0 ?",
+    "options": [
+      "12",
+      "16",
+      "17",
+      "11"
+    ],
+    "correct": 1,
+    "explanation": "3^2 = 9, 2^3 = 8, 5^0 = 1 (jede Zahl hoch 0 ergibt 1). Rechnung: 9 + 8 - 1 = 16."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Wahrscheinlichkeit)",
+    "question": "In einer Urne liegen 4 rote, 3 blaue und 3 grüne Kugeln. Wie groß ist die Wahrscheinlichkeit, eine rote Kugel zu ziehen?",
+    "options": [
+      "30 %",
+      "40 %",
+      "25 %",
+      "4 %"
+    ],
+    "correct": 1,
+    "explanation": "Es gibt insgesamt 10 Kugeln (4 + 3 + 3). 4 von 10 entspricht 4/10 = 0,4 = 40 %."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil B (Geometrie)",
+    "question": "Ein Zylinder hat den Radius r = 3 cm und die Höhe h = 10 cm. Wie berechnet man sein Volumen V?",
+    "options": [
+      "V = 2 * pi * 3 * 10",
+      "V = pi * 3^2 * 10",
+      "V = pi * 6^2 * 10",
+      "V = 1/3 * pi * 3^2 * 10"
+    ],
+    "correct": 1,
+    "explanation": "Volumen Zylinder: Grundfläche (Kreis: pi * r^2) mal Höhe (h) -> V = pi * 3^2 * 10."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Bruchrechnung)",
+    "question": "Berechne und kürze vollständig: 3/4 + 2/5",
+    "options": [
+      "5/9",
+      "23/20",
+      "6/20",
+      "11/20"
+    ],
+    "correct": 1,
+    "explanation": "Hauptnenner ist 20: 15/20 + 8/20 = 23/20 (bzw. 1 3/20)."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Dreisatz)",
+    "question": "Für 4 Personen braucht man 300 g Nudeln. Wie viel Gramm braucht man für 6 Personen?",
+    "options": [
+      "400 g",
+      "450 g",
+      "500 g",
+      "600 g"
+    ],
+    "correct": 1,
+    "explanation": "1 Person = 300 g : 4 = 75 g. 6 Personen = 75 g * 6 = 450 g."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil B (Pythagoras)",
+    "question": "In einem rechtwinkligen Dreieck sind die Katheten a = 6 cm und b = 8 cm lang. Wie lang ist die Hypotenuse c?",
+    "options": [
+      "10 cm",
+      "14 cm",
+      "48 cm",
+      "100 cm"
+    ],
+    "correct": 0,
+    "explanation": "c^2 = a^2 + b^2 = 6^2 + 8^2 = 36 + 64 = 100. Wurzel aus 100 = 10 cm."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Zinsrechnung)",
+    "question": "Du legst 1.200 € für ein Jahr zu einem Zinssatz von 2,5 % an. Wie hoch sind die Zinsen?",
+    "options": [
+      "25 €",
+      "30 €",
+      "300 €",
+      "12,50 €"
+    ],
+    "correct": 1,
+    "explanation": "Z = K * p / 100 = 1.200 * 2,5 / 100 = 30 €."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Einheiten)",
+    "question": "Wie viele Quadratmeter (m^2) sind 2,5 Hektar (ha)?",
+    "options": [
+      "250 m^2",
+      "2.500 m^2",
+      "25.000 m^2",
+      "250.000 m^2"
+    ],
+    "correct": 2,
+    "explanation": "1 Hektar (ha) = 10.000 m^2. Also sind 2,5 ha = 25.000 m^2."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil B (Kegel)",
+    "question": "Wie unterscheidet sich das Volumen eines Kegels vom Volumen eines Zylinders bei gleicher Grundfläche und Höhe?",
+    "options": [
+      "Es ist halb so groß",
+      "Es ist ein Drittel so groß",
+      "Es ist ein Viertel so groß",
+      "Es ist gleich groß"
+    ],
+    "correct": 1,
+    "explanation": "Spitze Körper (Kegel, Pyramide) haben ein Drittel des Volumens eines Zylinders bzw. Prismas: V = 1/3 * G * h."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Maßstab)",
+    "question": "Auf einer Karte im Maßstab 1 : 50.000 beträgt eine Strecke 4 cm. Wie lang ist sie in Wirklichkeit?",
+    "options": [
+      "200 m",
+      "2 km",
+      "20 km",
+      "500 m"
+    ],
+    "correct": 1,
+    "explanation": "4 cm * 50.000 = 200.000 cm = 2.000 m = 2 km."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Terme)",
+    "question": "Vereinfache den Term: 5x - 3y + 2x + 7y",
+    "options": [
+      "7x + 4y",
+      "7x - 10y",
+      "3x + 4y",
+      "11xy"
+    ],
+    "correct": 0,
+    "explanation": "Gleichartige Variablen zusammenfassen: 5x + 2x = 7x und -3y + 7y = +4y."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Durchschnitt)",
+    "question": "In vier Mathe-Tests hast du die Noten 2, 3, 2 und 1 geschrieben. Wie lautet der Durchschnitt?",
+    "options": [
+      "1,75",
+      "2,0",
+      "2,25",
+      "2,5"
+    ],
+    "correct": 1,
+    "explanation": "Summe der Noten: 2 + 3 + 2 + 1 = 8. Geteilt durch 4 Tests = 2,0."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil B (Kreis)",
+    "question": "Ein Kreis hat einen Durchmesser von d = 10 cm. Wie berechnet man seinen Umfang u?",
+    "options": [
+      "u = pi * 10",
+      "u = pi * 5",
+      "u = pi * 10^2",
+      "u = 2 * pi * 10"
+    ],
+    "correct": 0,
+    "explanation": "Umfang eines Kreises: u = pi * d (bzw. 2 * pi * r). Mit d = 10 cm ergibt das u = pi * 10."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Negative Zahlen)",
+    "question": "Berechne: (-12) - (-5) + (-3)",
+    "options": [
+      "-20",
+      "-10",
+      "-4",
+      "+4"
+    ],
+    "correct": 1,
+    "explanation": "Minus und Minus ergibt Plus: -12 + 5 - 3 = -7 - 3 = -10."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Wurzeln)",
+    "question": "Zwischen welchen beiden ganzen Zahlen liegt die Quadratwurzel aus 50?",
+    "options": [
+      "5 und 6",
+      "6 und 7",
+      "7 und 8",
+      "8 und 9"
+    ],
+    "correct": 2,
+    "explanation": "7^2 = 49 und 8^2 = 64. Da 50 zwischen 49 und 64 liegt, liegt die Wurzel zwischen 7 und 8."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil B (Funktionen)",
+    "question": "Welche Steigung m hat die lineare Funktion y = -3x + 4 ?",
+    "options": [
+      "4",
+      "-3",
+      "3",
+      "-4"
+    ],
+    "correct": 1,
+    "explanation": "Bei der Normalform y = mx + t gibt m die Steigung an, hier also -3."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Gleichungen)",
+    "question": "Löse auf: 3 * (x + 2) = 21",
+    "options": [
+      "x = 5",
+      "x = 7",
+      "x = 9",
+      "x = 19"
+    ],
+    "correct": 0,
+    "explanation": "Klammer auflösen: 3x + 6 = 21 -> 3x = 15 -> x = 5."
+  },
+  {
+    "subject": "Mathematik",
+    "topic": "Mathematik • Teil A (Volumen)",
+    "question": "Wie viele Liter passen in ein Aquarium mit den Maßen 50 cm x 40 cm x 30 cm?",
+    "options": [
+      "6 Liter",
+      "60 Liter",
+      "600 Liter",
+      "6.000 Liter"
+    ],
+    "correct": 1,
+    "explanation": "V = 50 * 40 * 30 = 60.000 cm^3. Da 1.000 cm^3 = 1 Liter sind, passen 60 Liter hinein."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Rechtschreibung",
+    "question": "In welchem Satz ist die Groß- und Kleinschreibung komplett richtig?",
+    "options": [
+      "Beim lesen vergesse ich oft die Zeit.",
+      "Es gibt nichts schöneres als Ferien.",
+      "Im Großen und Ganzen lief die Prüfung gut.",
+      "Sie hat angst vor dem Vortrag."
+    ],
+    "correct": 2,
+    "explanation": "„Im Großen und Ganzen“ wird substantiviert großgeschrieben. Richtig wäre sonst: beim Lesen, nichts Schöneres, Angst haben."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Grammatik (Satzglieder)",
+    "question": "Welches Satzglied ist markiert? „[Trotz des starken Regens] fuhren wir mit dem Fahrrad.“",
+    "options": [
+      "Kausaladverbiale (Grund)",
+      "Konzessivadverbiale (Einräumung/Gegengrund)",
+      "Temporaladverbiale (Zeit)",
+      "Modaladverbiale (Art und Weise)"
+    ],
+    "correct": 1,
+    "explanation": "„Trotz des starken Regens“ nennt einen Gegengrund / eine Einräumung -> Konzessivadverbiale."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Stilmittel",
+    "question": "Welches sprachliche Mittel liegt vor: „Die Sonne lacht vom Himmel.“?",
+    "options": [
+      "Vergleich",
+      "Personifikation",
+      "Alliteration",
+      "Hyperbel"
+    ],
+    "correct": 1,
+    "explanation": "Der Sonne wird eine menschliche Eigenschaft („lachen“) zugeschrieben -> Personifikation."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Zeichensetzung",
+    "question": "Wo muss ein Komma stehen? „Er versprach mir pünktlich zum Training zu kommen.“",
+    "options": [
+      "Nach „versprach“",
+      "Nach „mir“",
+      "Nach „pünktlich“",
+      "Nach „Training“"
+    ],
+    "correct": 1,
+    "explanation": "Erweiterter Infinitiv mit „zu“ („pünktlich zum Training zu kommen“) wird durch ein Komma nach „mir“ abgetrennt."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Konjunktiv",
+    "question": "Wie lautet die korrekte indirekte Rede (Konjunktiv I)? Direkt: Anna sagt: „Ich habe keine Lust.“",
+    "options": [
+      "Anna sagt, sie hat keine Lust.",
+      "Anna sagt, sie habe keine Lust.",
+      "Anna sagt, sie hätte keine Lust gehabt.",
+      "Anna sagt, sie würde keine Lust haben."
+    ],
+    "correct": 1,
+    "explanation": "Der Konjunktiv I von „haben“ in der 3. Person Singular lautet „sie habe“."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Rechtschreibung (s/ss/ß)",
+    "question": "Welches Wort ist richtig geschrieben?",
+    "options": [
+      "die Straßse",
+      "der Fluss",
+      "das Faß",
+      "er liest (von lassen)"
+    ],
+    "correct": 1,
+    "explanation": "Nach einem kurzen Selbstlaut (u) steht Doppel-s („Fluss“). „Straße“ schreibt man mit ß, „Fass“ mit ss."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Wortarten",
+    "question": "Zu welcher Wortart gehört das unterstrichene Wort? „Er läuft [schnell] nach Hause.“",
+    "options": [
+      "Adjektiv (adverbial gebraucht)",
+      "Substantiv",
+      "Präposition",
+      "Konjunktion"
+    ],
+    "correct": 0,
+    "explanation": "„schnell“ ist ein Adjektiv (Wie läuft er?), das hier adverbial das Verb näher beschreibt."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Satzbau",
+    "question": "Um welche Satzart handelt es sich? „Weil der Zug Verspätung hatte, kamen wir zu spät.“",
+    "options": [
+      "Hauptsatzreihe",
+      "Satzgefüge (Nebensatz + Hauptsatz)",
+      "Elliptischer Satz",
+      "Infinitivsatz"
+    ],
+    "correct": 1,
+    "explanation": "Die Kombination aus einem eingeleiteten Nebensatz („Weil... hatte“) und einem Hauptsatz nennt man Satzgefüge."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Stilmittel",
+    "question": "Welches Stilmittel liegt vor: „Milch macht müde Männer munter.“?",
+    "options": [
+      "Metapher",
+      "Alliteration",
+      "Ironie",
+      "Anapher"
+    ],
+    "correct": 1,
+    "explanation": "Mehrere aufeinanderfolgende Wörter beginnen mit demselben Anfangsbuchstaben (M) -> Alliteration."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Zeitformen",
+    "question": "In welcher Zeitform steht der Satz: „Sie waren schon abgereist, als wir ankamen.“?",
+    "options": [
+      "Präteritum",
+      "Perfekt",
+      "Plusquamperfekt",
+      "Futur II"
+    ],
+    "correct": 2,
+    "explanation": "„waren abgereist“ (Hilfsverb im Präteritum + Partizip II) ist das Plusquamperfekt (Vorvergangenheit)."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Aktiv und Passiv",
+    "question": "Setze ins Vorgangspassiv: „Der Mechaniker repariert das Auto.“",
+    "options": [
+      "Das Auto wurde vom Mechaniker repariert.",
+      "Das Auto wird vom Mechaniker repariert.",
+      "Das Auto ist vom Mechaniker repariert.",
+      "Der Mechaniker hat das Auto repariert."
+    ],
+    "correct": 1,
+    "explanation": "Präsens Aktiv („repariert“) wird im Vorgangspassiv zu „wird repariert“."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Rechtschreibung (Zusammen/Getrennt)",
+    "question": "Welche Schreibweise ist korrekt?",
+    "options": [
+      "Wir müssen das Problem ernst nehmen.",
+      "Wir müssen das Problem ernstnehmen.",
+      "Wir müssen das Problem Ernst nehmen.",
+      "Wir müssen das Problem Ernstnehmen."
+    ],
+    "correct": 0,
+    "explanation": "„ernst nehmen“ im Sinne von „wichtig nehmen“ schreibt man getrennt und klein."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Fremdwörter",
+    "question": "Was bedeutet das Fremdwort „tolerant“?",
+    "options": [
+      "streng und unnachgiebig",
+      "duldsam und offen gegenüber anderen Meinungen",
+      "besonders vergesslich",
+      "leicht reizbar"
+    ],
+    "correct": 1,
+    "explanation": "Tolerant bedeutet duldsam, nachsichtig und respektvoll gegenüber anderen Ansichten oder Lebensweisen."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Zeichensetzung",
+    "question": "Welcher Satz ist richtig interpunktiert?",
+    "options": [
+      "Das Buch, das ich gerade lese ist spannend.",
+      "Das Buch das ich gerade lese, ist spannend.",
+      "Das Buch, das ich gerade lese, ist spannend.",
+      "Das Buch, dass ich gerade lese, ist spannend."
+    ],
+    "correct": 2,
+    "explanation": "Ein eingeschobener Relativsatz wird vorne und hinten durch ein Komma abgetrennt; „das“ ist hier ein Relativpronomen."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Kasus",
+    "question": "Welcher Fall steht nach der Präposition „wegen“ standardsprachlich? „Wegen _____ schlechten Wetters bleiben wir daheim.“",
+    "options": [
+      "dem (Dativ)",
+      "des (Genitiv)",
+      "den (Akkusativ)",
+      "der (Nominativ)"
+    ],
+    "correct": 1,
+    "explanation": "Die Präposition „wegen“ verlangt in der Standardsprache den Genitiv („wegen des schlechten Wetters“)."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Erörterung",
+    "question": "Was gehört in den Schluss einer schriftlichen Erörterung?",
+    "options": [
+      "Alle Pro- und Kontra-Argumente noch einmal komplett ausformulieren",
+      "Ein persönliches Fazit, ein Appell oder ein Ausblick in die Zukunft",
+      "Die genaue Quellenangabe jedes einzelnen Arguments",
+      "Eine neue, bisher ungenannte Hauptthese"
+    ],
+    "correct": 1,
+    "explanation": "Der Schluss fasst das Ergebnis knapp zusammen und schließt mit einem eigenen Fazit, Kompromiss oder Ausblick."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Stilmittel",
+    "question": "Was ist eine Hyperbel?",
+    "options": [
+      "Eine stark untertreibende Aussage",
+      "Eine starke Übertreibung (z. B. „ein Meer von Tränen“)",
+      "Ein wörtliches Zitat",
+      "Eine Frage, auf die man keine Antwort erwartet"
+    ],
+    "correct": 1,
+    "explanation": "Die Hyperbel ist eine bewusste, starke Übertreibung zur Veranschaulichung."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Rechtschreibung (Doppelkonsonanten)",
+    "question": "Welches Wort schreibt man mit doppeltem Konsonanten?",
+    "options": [
+      "der Pakettboden",
+      "die Karotte",
+      "der Krokodiel",
+      "die Maschiene"
+    ],
+    "correct": 1,
+    "explanation": "„Karotte“ schreibt man mit Doppel-t. Richtig wäre sonst: Parkettboden, Krokodil, Maschine."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Wortbildung",
+    "question": "Was ist das Präfix (Vorsilbe) im Wort „unfreundlich“?",
+    "options": [
+      "un-",
+      "freund",
+      "-lich",
+      "freundlich"
+    ],
+    "correct": 0,
+    "explanation": "„un-“ ist das Präfix (Vorsilbe), „freund“ der Wortstamm und „-lich“ das Suffix (Nachsilbe)."
+  },
+  {
+    "subject": "Deutsch",
+    "topic": "Deutsch • Literaturgattungen",
+    "question": "Zu welcher literarischen Hauptgattung gehören Theaterstücke (Tragödie, Komödie)?",
+    "options": [
+      "Epik",
+      "Lyrik",
+      "Dramatik",
+      "Sachliteratur"
+    ],
+    "correct": 2,
+    "explanation": "Theaterstücke mit Dialogen und Regieanweisungen gehören zur Dramatik."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • If-Clauses",
+    "question": "Complete (Type 1): „If it _____ tomorrow, we will stay at home.“",
+    "options": [
+      "rained",
+      "will rain",
+      "rains",
+      "is raining"
+    ],
+    "correct": 2,
+    "explanation": "If-Clause Typ 1: Im If-Satz steht Simple Present („rains“), im Hauptsatz will-Future."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Tenses",
+    "question": "Complete: „Look! The bus _____ right now!“",
+    "options": [
+      "comes",
+      "is coming",
+      "came",
+      "has come"
+    ],
+    "correct": 1,
+    "explanation": "Signalwörter „Look!“ und „right now“ -> Present Progressive („is coming“)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Passive Voice",
+    "question": "Setze ins Passiv (Simple Past): „Shakespeare wrote Romeo and Juliet.“",
+    "options": [
+      "Romeo and Juliet is written by Shakespeare.",
+      "Romeo and Juliet was written by Shakespeare.",
+      "Romeo and Juliet were written by Shakespeare.",
+      "Romeo and Juliet wrote by Shakespeare."
+    ],
+    "correct": 1,
+    "explanation": "Simple Past Passiv: was/were + Past Participle -> „was written“ (Singular, da es ein Theaterstück ist)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Adjectives / Adverbs",
+    "question": "Complete: „Tom is a very _____ driver. He always drives _____.“",
+    "options": [
+      "careful / carefully",
+      "carefully / careful",
+      "careful / careful",
+      "carefully / carefully"
+    ],
+    "correct": 0,
+    "explanation": "Nomen „driver“ -> Adjektiv „careful“; Verb „drives“ -> Adverb „carefully“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Vocabulary",
+    "question": "What is the opposite of „to increase“?",
+    "options": [
+      "to improve",
+      "to decrease",
+      "to include",
+      "to invent"
+    ],
+    "correct": 1,
+    "explanation": "„To increase“ = steigen/zunehmen, Gegenteil: „to decrease“ = sinken/abnehmen."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Present Perfect vs. Past",
+    "question": "Complete: „I _____ in Munich since 2020.“",
+    "options": [
+      "live",
+      "lived",
+      "have lived",
+      "am living"
+    ],
+    "correct": 2,
+    "explanation": "Das Signalwort „since“ zeigt an, dass etwas in der Vergangenheit begann und bis heute andauert -> Present Perfect („have lived“)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • If-Clauses (Type 2)",
+    "question": "Complete (Type 2): „If I _____ a million euros, I would travel around the world.“",
+    "options": [
+      "have",
+      "had",
+      "will have",
+      "would have"
+    ],
+    "correct": 1,
+    "explanation": "If-Clause Typ 2 (unwahrscheinliche Bedingung): Im If-Satz steht Simple Past („had“), im Hauptsatz „would + Infinitiv“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Relative Pronouns",
+    "question": "Complete: „The girl _____ lives next door is my best friend.“",
+    "options": [
+      "which",
+      "who",
+      "whose",
+      "where"
+    ],
+    "correct": 1,
+    "explanation": "Für Personen verwendet man im Relativsatz „who“ (für Dinge/Tiere „which“)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Comparison of Adjectives",
+    "question": "Complete: „Mount Everest is _____ mountain in the world.“",
+    "options": [
+      "higher",
+      "the higher",
+      "the highest",
+      "most high"
+    ],
+    "correct": 2,
+    "explanation": "Kurze Adjektive (high) bilden den Superlativ mit „the ...-est“ -> „the highest“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Modal Verbs",
+    "question": "What does „You mustn't smoke here“ mean?",
+    "options": [
+      "Du musst hier nicht rauchen.",
+      "Du darfst hier nicht rauchen.",
+      "Du solltest hier rauchen.",
+      "Du kannst hier nicht rauchen."
+    ],
+    "correct": 1,
+    "explanation": "„mustn't“ drückt ein Verbot aus („nicht dürfen“). „Nicht müssen“ hieße „needn't“ oder „don't have to“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Reported Speech",
+    "question": "Put into Reported Speech: Sarah said: „I am tired.“ -> Sarah said that she _____ tired.",
+    "options": [
+      "is",
+      "was",
+      "were",
+      "has been"
+    ],
+    "correct": 1,
+    "explanation": "Nach einem Einleitungssatz im Past („said“) findet der Backshift statt: Simple Present („am“) wird zu Simple Past („was“)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Prepositions",
+    "question": "Complete: „We usually meet _____ Friday afternoon.“",
+    "options": [
+      "in",
+      "at",
+      "on",
+      "to"
+    ],
+    "correct": 2,
+    "explanation": "Vor Wochentagen (auch mit Tageszeit wie „Friday afternoon“) steht immer die Präposition „on“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Question Tags",
+    "question": "Complete the question tag: „You like pizza, _____?“",
+    "options": [
+      "do you",
+      "don't you",
+      "aren't you",
+      "like you"
+    ],
+    "correct": 1,
+    "explanation": "Positiver Aussagesatz im Simple Present -> verneintes Question Tag mit „don't you“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Vocabulary (False Friends)",
+    "question": "Was bedeutet das englische Wort „sensible“?",
+    "options": [
+      "sensibel / empfindlich",
+      "vernünftig / sinnvoll",
+      "sinnlich",
+      "seltsam"
+    ],
+    "correct": 1,
+    "explanation": "Klassischer False Friend: „sensible“ heißt vernünftig; „empfindlich/sensibel“ heißt auf Englisch „sensitive“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Gerund (-ing form)",
+    "question": "Complete: „I am really interested in _____ new languages.“",
+    "options": [
+      "learn",
+      "to learn",
+      "learning",
+      "learned"
+    ],
+    "correct": 2,
+    "explanation": "Nach Präpositionen („interested in“) folgt im Englischen immer das Gerundium (-ing-Form) -> „learning“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Much / Many",
+    "question": "Complete: „How _____ sugar do you take in your tea?“",
+    "options": [
+      "many",
+      "much",
+      "few",
+      "a few"
+    ],
+    "correct": 1,
+    "explanation": "„Sugar“ ist nicht zählbar (uncountable), deshalb verwendet man „much“."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Irregular Verbs",
+    "question": "Wie lautet das Simple Past und Past Participle von „to buy“?",
+    "options": [
+      "buyed - buyed",
+      "bought - bought",
+      "brought - brought",
+      "caught - caught"
+    ],
+    "correct": 1,
+    "explanation": "buy - bought - bought („brought“ kommt von „to bring“)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Vocabulary",
+    "question": "What is the English word for „Bewerbung“ (für einen Job)?",
+    "options": [
+      "application",
+      "education",
+      "experience",
+      "allowance"
+    ],
+    "correct": 0,
+    "explanation": "„Application“ bedeutet Bewerbung (letter of application = Bewerbungsschreiben)."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Past Progressive",
+    "question": "Complete: „While I _____ TV, the phone rang.“",
+    "options": [
+      "watched",
+      "was watching",
+      "watch",
+      "have watched"
+    ],
+    "correct": 1,
+    "explanation": "Eine länger andauernde Handlung in der Vergangenheit („was watching“) wird durch eine plötzliche Handlung („rang“) unterbrochen."
+  },
+  {
+    "subject": "Englisch",
+    "topic": "Englisch • Some / Any",
+    "question": "Complete: „Are there _____ apples left in the fridge?“",
+    "options": [
+      "some",
+      "any",
+      "much",
+      "a"
+    ],
+    "correct": 1,
+    "explanation": "In normalen Fragen und Verneinungen verwendet man in der Regel „any“."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (Weimarer Republik)",
+    "question": "Wann wurde in Deutschland erstmals die Republik ausgerufen?",
+    "options": [
+      "9. November 1918",
+      "30. Januar 1933",
+      "8. Mai 1945",
+      "3. Oktober 1990"
+    ],
+    "correct": 0,
+    "explanation": "Am 9. November 1918 rief Philipp Scheidemann (und kurz darauf Karl Liebknecht) in Berlin die Republik aus."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (Nachkriegszeit)",
+    "question": "In welchem Jahr wurde die Berliner Mauer gebaut?",
+    "options": [
+      "1949",
+      "1953",
+      "1961",
+      "1989"
+    ],
+    "correct": 2,
+    "explanation": "Der Bau der Berliner Mauer begann am 13. August 1961; sie fiel am 9. November 1989."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Grundgesetz)",
+    "question": "Welches Grundrecht steht in Artikel 1 Absatz 1 des deutschen Grundgesetzes?",
+    "options": [
+      "Die Meinungsfreiheit",
+      "Die Würde des Menschen ist unantastbar.",
+      "Alle Menschen sind vor dem Gesetz gleich.",
+      "Die Glaubens- und Gewissensfreiheit"
+    ],
+    "correct": 1,
+    "explanation": "Artikel 1 Abs. 1 GG lautet: „Die Würde des Menschen ist unantastbar.“"
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Wahlen)",
+    "question": "Wie hoch ist die Sperrklausel, die eine Partei bei der Bundestagswahl über die Zweitstimme erreichen muss?",
+    "options": [
+      "3 %",
+      "5 %",
+      "7 %",
+      "10 %"
+    ],
+    "correct": 1,
+    "explanation": "In Deutschland gilt die 5-Prozent-Hürde (außer eine Partei gewinnt mindestens drei Direktmandate)."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geographie",
+    "question": "Welche Klimazone prägt den größten Teil Mitteleuropas (inklusive Bayern)?",
+    "options": [
+      "Subpolare Zone",
+      "Gemäßigte Zone",
+      "Subtropische Zone",
+      "Tropische Zone"
+    ],
+    "correct": 1,
+    "explanation": "Deutschland und Bayern liegen in der kühlgemäßigten Klimazone mit vier ausgeprägten Jahreszeiten."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (NS-Zeit)",
+    "question": "Mit welchem Ereignis begann der Zweite Weltkrieg in Europa am 1. September 1939?",
+    "options": [
+      "Mit dem Angriff Deutschlands auf Polen",
+      "Mit dem Angriff auf Pearl Harbor",
+      "Mit dem Reichstagsbrand",
+      "Mit der Landung der Alliierten in der Normandie"
+    ],
+    "correct": 0,
+    "explanation": "Am 1. September 1939 überfiel die deutsche Wehrmacht Polen und löste damit den Zweiten Weltkrieg in Europa aus."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (NS-Zeit)",
+    "question": "Was geschah am 20. Juli 1944?",
+    "options": [
+      "Die Kapitulation der Wehrmacht",
+      "Das gescheiterte Attentat auf Hitler durch Graf von Stauffenberg",
+      "Die Befreiung des Konzentrationslagers Auschwitz",
+      "Die Gründung der Vereinten Nationen"
+    ],
+    "correct": 1,
+    "explanation": "Claus Schenk Graf von Stauffenberg verübte am 20. Juli 1944 ein Bombenattentat auf Adolf Hitler, das jedoch scheiterte."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (BRD & DDR)",
+    "question": "In welchem Jahr wurden die beiden deutschen Staaten BRD und DDR gegründet?",
+    "options": [
+      "1945",
+      "1949",
+      "1955",
+      "1961"
+    ],
+    "correct": 1,
+    "explanation": "Im Mai 1949 wurde das Grundgesetz für die BRD verkündet, im Oktober 1949 wurde die DDR gegründet."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (Wiedervereinigung)",
+    "question": "Seit welchem Datum feiert Deutschland den Tag der Deutschen Einheit?",
+    "options": [
+      "9. November 1989",
+      "17. Juni 1953",
+      "3. Oktober 1990",
+      "1. Januar 1993"
+    ],
+    "correct": 2,
+    "explanation": "Am 3. Oktober 1990 trat die DDR offiziell der Bundesrepublik Deutschland bei."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Gewaltenteilung)",
+    "question": "Welche Institution bildet in Deutschland die Legislative (gesetzgebende Gewalt) auf Bundesebene?",
+    "options": [
+      "Die Bundesregierung und die Polizei",
+      "Der Bundestag (zusammen mit dem Bundesrat)",
+      "Das Bundesverfassungsgericht",
+      "Der Bundespräsident"
+    ],
+    "correct": 1,
+    "explanation": "Legislative = gesetzgebende Gewalt (Bundestag/Bundesrat), Exekutive = ausführende Gewalt (Regierung/Verwaltung), Judikative = rechtsprechende Gewalt (Gerichte)."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Wahlgrundsätze)",
+    "question": "Welcher Begriff gehört NICHT zu den fünf Wahlgrundsätzen in Deutschland?",
+    "options": [
+      "allgemein",
+      "frei",
+      "geheim",
+      "öffentlich"
+    ],
+    "correct": 3,
+    "explanation": "Wahlen in Deutschland sind allgemein, unmittelbar, frei, gleich und geheim (nicht öffentlich!)."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Europa)",
+    "question": "In welcher Stadt hat das Europäische Parlament seinen offiziellen Hauptsitz?",
+    "options": [
+      "Berlin",
+      "Straßburg",
+      "Wien",
+      "Genf"
+    ],
+    "correct": 1,
+    "explanation": "Der offizielle Sitz des Europäischen Parlaments ist Straßburg (weitere Arbeitsorte sind Brüssel und Luxemburg)."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Kommunalpolitik)",
+    "question": "Wer steht an der Spitze einer Stadt- oder Gemeindeverwaltung in Bayern?",
+    "options": [
+      "Der Landrat",
+      "Der Erste Bürgermeister bzw. Oberbürgermeister",
+      "Der Ministerpräsident",
+      "Der Regierungspräsident"
+    ],
+    "correct": 1,
+    "explanation": "In Gemeinden/Städten ist es der (Ober-)Bürgermeister, auf Landkreisebene der Landrat."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geographie (Bayern)",
+    "question": "Welcher ist der höchste Berg Deutschlands und Bayerns?",
+    "options": [
+      "Watzmann",
+      "Zugspitze",
+      "Großer Arber",
+      "Nebelhorn"
+    ],
+    "correct": 1,
+    "explanation": "Die Zugspitze im Wettersteingebirge ist mit 2.962 Metern der höchste Berg Deutschlands."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geographie (Bayern)",
+    "question": "Wie viele Regierungsbezirke hat der Freistaat Bayern?",
+    "options": [
+      "5",
+      "7",
+      "8",
+      "10"
+    ],
+    "correct": 1,
+    "explanation": "Bayern gliedert sich in 7 Regierungsbezirke: Oberbayern, Niederbayern, Oberpfalz, Oberfranken, Mittelfranken, Unterfranken und Schwaben."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geographie (Erde)",
+    "question": "Wie nennt man den gedachten Kreis auf 0° geografischer Breite, der die Erde in Nord- und Südhalbkugel teilt?",
+    "options": [
+      "Nullmeridian",
+      "Äquator",
+      "Polarkreis",
+      "Wendekreis"
+    ],
+    "correct": 1,
+    "explanation": "Der Äquator liegt auf 0° Breite; der Nullmeridian (0° Länge) verläuft durch Greenwich bei London."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geographie (Klima)",
+    "question": "Welches Gas trägt maßgeblich zum menschengemachten Treibhauseffekt bei?",
+    "options": [
+      "Sauerstoff (O2)",
+      "Kohlenstoffdioxid (CO2)",
+      "Stickstoff (N2)",
+      "Helium (He)"
+    ],
+    "correct": 1,
+    "explanation": "Vor allem Kohlenstoffdioxid (CO2) aus der Verbrennung fossiler Energieträger verstärkt den Treibhauseffekt."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (Industrialisierung)",
+    "question": "Welche Erfindung von James Watt gilt als Schlüsseltechnologie der Industriellen Revolution?",
+    "options": [
+      "Der Buchdruck",
+      "Die verbesserte Dampfmaschine",
+      "Das Smartphone",
+      "Die Glühbirne"
+    ],
+    "correct": 1,
+    "explanation": "James Watt verbesserte die Dampfmaschine entscheidend und ermöglichte so den Antrieb von Fabriken, Lokomotiven und Schiffen."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Geschichte (Weimarer Republik)",
+    "question": "Welches historische Ereignis im Oktober 1929 löste die Weltwirtschaftskrise aus?",
+    "options": [
+      "Der Börsencrash an der Wall Street in New York („Schwarzer Freitag“)",
+      "Der Beginn des Ersten Weltkriegs",
+      "Die Einführung des Euro",
+      "Der Bau des Suezkanals"
+    ],
+    "correct": 0,
+    "explanation": "Der New Yorker Börsencrash im Oktober 1929 führte zu Massenarbeitslosigkeit weltweit und schwächte die Weimarer Republik massiv."
+  },
+  {
+    "subject": "GPG",
+    "topic": "GPG • Politik (Rechtsstaat)",
+    "question": "Ab welchem Alter ist man in Deutschland strafmündig (Jugendstrafrecht)?",
+    "options": [
+      "Ab 12 Jahren",
+      "Ab 14 Jahren",
+      "Ab 16 Jahren",
+      "Ab 18 Jahren"
+    ],
+    "correct": 1,
+    "explanation": "Kinder unter 14 Jahren sind strafunmündig. Ab 14 Jahren greift das Jugendstrafrecht, ab 18 die Volljährigkeit."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Elektrizität)",
+    "question": "Welche Einheit hat die elektrische Stromstärke (I)?",
+    "options": [
+      "Volt (V)",
+      "Ampere (A)",
+      "Ohm (Ohm)",
+      "Watt (W)"
+    ],
+    "correct": 1,
+    "explanation": "Stromstärke wird in Ampere (A) gemessen, Spannung in Volt (V), Widerstand in Ohm und Leistung in Watt (W)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Mechanik)",
+    "question": "Ein Auto fährt mit 80 km/h. Wie weit kommt es in 2 Stunden und 30 Minuten?",
+    "options": [
+      "160 km",
+      "180 km",
+      "200 km",
+      "240 km"
+    ],
+    "correct": 2,
+    "explanation": "Strecke s = v * t = 80 km/h * 2,5 h = 200 km."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Atombau)",
+    "question": "Welche elektrische Ladung besitzen Elektronen in der Atomhülle?",
+    "options": [
+      "Positiv (+)",
+      "Negativ (-)",
+      "Neutral (0)",
+      "Wechselnd"
+    ],
+    "correct": 1,
+    "explanation": "Elektronen sind negativ geladen, Protonen im Kern positiv und Neutronen sind elektrisch neutral."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Säuren & Laugen)",
+    "question": "Welchen pH-Wert hat eine neutrale Flüssigkeit (z. B. reines Wasser bei 25 °C)?",
+    "options": [
+      "pH 0",
+      "pH 5",
+      "pH 7",
+      "pH 14"
+    ],
+    "correct": 2,
+    "explanation": "pH 7 ist neutral. Werte unter 7 sind sauer, Werte über 7 sind alkalisch (basisch)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Zellbiologie)",
+    "question": "In welchem Zellbestandteil pflanzlicher Zellen findet die Fotosynthese statt?",
+    "options": [
+      "Mitochondrien",
+      "Chloroplasten",
+      "Zellkern",
+      "Vakuole"
+    ],
+    "correct": 1,
+    "explanation": "In den Chloroplasten befindet sich der grüne Blattfarbstoff Chlorophyll, mit dem Pflanzen Lichtenergie nutzen."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Ohmsches Gesetz)",
+    "question": "Wie berechnet man die elektrische Spannung U nach dem Ohmschen Gesetz?",
+    "options": [
+      "U = R * I",
+      "U = R / I",
+      "U = I / R",
+      "U = R + I"
+    ],
+    "correct": 0,
+    "explanation": "Das Ohmsche Gesetz lautet U = R * I (Spannung = Widerstand mal Stromstärke)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Energie)",
+    "question": "Welche Energieumwandlung findet in einem Wasserkraftwerk hauptsächlich statt?",
+    "options": [
+      "Chemische Energie in Lichtenergie",
+      "Lage- und Bewegungsenergie in elektrische Energie",
+      "Kernenergie in Wärmeenergie",
+      "Schallenergie in Bewegungsenergie"
+    ],
+    "correct": 1,
+    "explanation": "Das herabstürzende Wasser treibt Turbinen und Generatoren an, die Bewegungsenergie in Strom umwandeln."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Aggregatzustände)",
+    "question": "Wie nennt man den direkten Übergang vom festen in den gasförmigen Zustand (z. B. bei Trockeneis)?",
+    "options": [
+      "Kondensieren",
+      "Sublimieren",
+      "Schmelzen",
+      "Erstarren"
+    ],
+    "correct": 1,
+    "explanation": "Der direkte Übergang von fest zu gasförmig heißt Sublimieren (umgekehrt: Resublimieren)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Dichte)",
+    "question": "Ein Eisenwürfel hat ein Volumen von 10 cm^3 und eine Masse von 78,7 g. Wie groß ist seine Dichte?",
+    "options": [
+      "0,787 g/cm^3",
+      "7,87 g/cm^3",
+      "78,7 g/cm^3",
+      "787 g/cm^3"
+    ],
+    "correct": 1,
+    "explanation": "Dichte = Masse / Volumen = 78,7 g / 10 cm^3 = 7,87 g/cm^3."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Luft & Gase)",
+    "question": "Welches Gas macht mit rund 78 % den größten Anteil der Erdatmosphäre aus?",
+    "options": [
+      "Sauerstoff",
+      "Stickstoff",
+      "Kohlenstoffdioxid",
+      "Argon"
+    ],
+    "correct": 1,
+    "explanation": "Die Luft besteht zu ca. 78 % aus Stickstoff, ca. 21 % aus Sauerstoff und ca. 1 % aus Edelgasen und CO2."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Reaktionen)",
+    "question": "Was entsteht, wenn Wasserstoff (H2) mit Sauerstoff (O2) reagiert (Knallgasreaktion)?",
+    "options": [
+      "Kohlenstoffdioxid (CO2)",
+      "Wasser (H2O)",
+      "Salzsäure (HCl)",
+      "Methan (CH4)"
+    ],
+    "correct": 1,
+    "explanation": "2 H2 + O2 -> 2 H2O. Bei der Reaktion von Wasserstoff und Sauerstoff entsteht Wasser."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Metalle)",
+    "question": "Was benötigt Eisen neben Sauerstoff, damit es rostet (Korrosion)?",
+    "options": [
+      "Stickstoff",
+      "Wasser / Luftfeuchtigkeit",
+      "Kohlenstoffdioxid",
+      "Licht"
+    ],
+    "correct": 1,
+    "explanation": "Rosten ist eine Oxidation von Eisen, für die sowohl Sauerstoff als auch Wasser (Feuchtigkeit) nötig sind."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Blutkreislauf)",
+    "question": "Welche Aufgabe haben die roten Blutkörperchen (Erythrozyten) im menschlichen Körper?",
+    "options": [
+      "Krankheitserreger bekämpfen",
+      "Sauerstoff von der Lunge zu den Zellen transportieren",
+      "Wunden verschließen (Blutgerinnung)",
+      "Nährstoffe verdauen"
+    ],
+    "correct": 1,
+    "explanation": "Rote Blutkörperchen transportieren mit Hilfe des Hämoglobins Sauerstoff. Weiße Blutkörperchen sind für die Immunabwehr zuständig."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Ökologie)",
+    "question": "Welche Organismen stehen am Anfang einer Nahrungskette und bauen aus anorganischen Stoffen Biomasse auf?",
+    "options": [
+      "Konsumenten",
+      "Produzenten (grüne Pflanzen)",
+      "Destruenten (Zersetzer)",
+      "Fleischfresser"
+    ],
+    "correct": 1,
+    "explanation": "Grüne Pflanzen sind Produzenten, da sie durch Fotosynthese energiereiche Stoffe herstellen."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Genetik)",
+    "question": "Wo befindet sich bei menschlichen Zellen der Großteil der Erbinformation (DNA)?",
+    "options": [
+      "In der Zellmembran",
+      "Im Zellkern",
+      "In den Ribosomen",
+      "Im Zellplasma"
+    ],
+    "correct": 1,
+    "explanation": "Im Zellkern liegen die Chromosomen mit der DNA."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Immunsystem)",
+    "question": "Wie wirkt eine aktive Schutzimpfung?",
+    "options": [
+      "Es werden fertige Antikörper gespritzt, die sofort wieder abgebaut werden.",
+      "Der Körper bildet nach Gabe abgeschwächter Erreger selbst Antikörper und Gedächtniszellen.",
+      "Die Impfung tötet alle Bakterien im Darm ab.",
+      "Sie wirkt nur gegen Verletzungen, nicht gegen Viren."
+    ],
+    "correct": 1,
+    "explanation": "Bei der aktiven Immunisierung trainiert das Immunsystem mit ungefährlichen Antigenen und bildet Gedächtniszellen."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Optik)",
+    "question": "Was besagt das Reflexionsgesetz bei einem ebenen Spiegel?",
+    "options": [
+      "Einfallswinkel ist größer als Ausfallswinkel",
+      "Einfallswinkel ist gleich Ausfallswinkel",
+      "Einfallswinkel ist halb so groß wie Ausfallswinkel",
+      "Licht wird immer um 90° gebrochen"
+    ],
+    "correct": 1,
+    "explanation": "Beim Reflexionsgesetz gilt: Einfallswinkel alpha = Ausfallswinkel beta."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Physik (Schall)",
+    "question": "In welcher Einheit wird die Frequenz (Tonhöhe) von Schallwellen angegeben?",
+    "options": [
+      "Dezibel (dB)",
+      "Hertz (Hz)",
+      "Meter pro Sekunde (m/s)",
+      "Newton (N)"
+    ],
+    "correct": 1,
+    "explanation": "Die Frequenz (Schwingungen pro Sekunde) misst man in Hertz (Hz), die Lautstärke in Dezibel (dB)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Chemie (Periodensystem)",
+    "question": "Welches chemische Symbol hat das Element Natrium?",
+    "options": [
+      "N",
+      "Na",
+      "Ne",
+      "Ni"
+    ],
+    "correct": 1,
+    "explanation": "Natrium hat das Symbol Na (N steht für Stickstoff, Ne für Neon, Ni für Nickel)."
+  },
+  {
+    "subject": "NT",
+    "topic": "NT • Biologie (Ernährung)",
+    "question": "Welche Nährstoffgruppe liefert dem Körper pro Gramm am meisten Energie (ca. 37 kJ / 9 kcal)?",
+    "options": [
+      "Kohlenhydrate",
+      "Eiweiße (Proteine)",
+      "Fette",
+      "Vitamine"
+    ],
+    "correct": 2,
+    "explanation": "Fette liefern mehr als doppelt so viel Energie pro Gramm wie Kohlenhydrate oder Eiweiße."
+  }
+];
+
+    let activeSubject = "Alle";
+    let roundQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const poolInfo = document.getElementById("poolInfo");
+    const questionCounter = document.getElementById("questionCounter");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const progressFill = document.getElementById("progressFill");
+    const quizCard = document.getElementById("quizCard");
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getBavarianGrade(percent) {
+      if (percent >= 92) return { grade: "Note 1 (sehr gut)", style: "grade-good" };
+      if (percent >= 81) return { grade: "Note 2 (gut)", style: "grade-good" };
+      if (percent >= 67) return { grade: "Note 3 (befriedigend)", style: "grade-mid" };
+      if (percent >= 50) return { grade: "Note 4 (ausreichend)", style: "grade-mid" };
+      if (percent >= 30) return { grade: "Note 5 (mangelhaft)", style: "grade-bad" };
+      return { grade: "Note 6 (ungenügend)", style: "grade-bad" };
+    }
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSubject = btn.dataset.subject;
+        startQuiz();
+      });
+    });
+
+    function startQuiz() {
+      const base = activeSubject === "Alle"
+        ? allQuestions
+        : allQuestions.filter(q => q.subject === activeSubject);
+
+      const shuffled = shuffle(base);
+      roundQuestions = shuffled.slice(0, QUESTIONS_PER_ROUND);
+      poolInfo.textContent = `Zufalls-Runde: ${roundQuestions.length} von ${base.length} Fragen (${activeSubject})`;
+      currentIndex = 0;
+      score = 0;
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const total = roundQuestions.length;
+      if (currentIndex >= total) { showResults(); return; }
+
+      const q = roundQuestions[currentIndex];
+      questionCounter.textContent = `Frage ${currentIndex + 1} / ${total}`;
+      scoreDisplay.textContent = `Punkte: ${score}`;
+      progressFill.style.width = `${(currentIndex / total) * 100}%`;
+
+      quizCard.innerHTML = `
+        <span class="topic-badge">${q.topic}</span>
+        <h2 class="question-text">${q.question}</h2>
+        <div class="options" id="optionsContainer"></div>
+        <div class="feedback-box" id="feedbackBox"></div>
+        <button class="next-btn" id="nextBtn">${currentIndex === total - 1 ? "Auswertung anzeigen" : "Nächste Frage ->"}</button>
+      `;
+
+      const optionsContainer = document.getElementById("optionsContainer");
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span>${opt}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        optionsContainer.appendChild(btn);
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        currentIndex++;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    function handleAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      const q = roundQuestions[currentIndex];
+      const buttons = document.querySelectorAll(".option-btn");
+      const feedbackBox = document.getElementById("feedbackBox");
+      const nextBtn = document.getElementById("nextBtn");
+
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.correct) { btn.classList.add("correct"); btn.innerHTML += `<span>✓</span>`; }
+        else if (idx === selectedIndex) { btn.classList.add("wrong"); btn.innerHTML += `<span>✕</span>`; }
+      });
+
+      if (selectedIndex === q.correct) {
+        score++;
+        scoreDisplay.textContent = `Punkte: ${score}`;
+        feedbackBox.className = "feedback-box show is-correct";
+        feedbackBox.innerHTML = `<strong>Richtig!</strong> ${q.explanation}`;
+      } else {
+        feedbackBox.className = "feedback-box show is-wrong";
+        feedbackBox.innerHTML = `<strong>Leider falsch.</strong> Die grüne Antwort ist richtig:<br>${q.explanation}`;
+      }
+      nextBtn.classList.add("show");
+
+      setTimeout(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      }, 60);
+    }
+
+    function showResults() {
+      const total = roundQuestions.length;
+      const percent = Math.round((score / total) * 100);
+      const gradeInfo = getBavarianGrade(percent);
+      progressFill.style.width = "100%";
+      questionCounter.textContent = "Runde beendet!";
+      let message = percent >= 81 ? "Starke Leistung! Super auf den Quali vorbereitet." : percent >= 50 ? "Gute Basis! Wiederhole die falschen Themen noch einmal." : "Weiter so! Übung macht den Meister.";
+
+      quizCard.innerHTML = `
+        <div class="result-screen">
+          <span class="topic-badge">Ergebnis (${activeSubject})</span>
+          <div class="score-circle">${score} / ${total}<span>${percent} %</span></div>
+          <div><span class="grade-box ${gradeInfo.style}">${gradeInfo.grade}</span></div>
+          <h2 class="question-text">${message}</h2>
+          <button class="restart-btn show" id="restartBtn">Neue 16er-Runde starten</button>
+        </div>
+      `;
+      document.getElementById("restartBtn").addEventListener("click", () => {
+        startQuiz();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    startQuiz();
+  </script>
+</body>
+</html>
